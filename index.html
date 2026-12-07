@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F6F2">
+<title>パレットづくり</title>
+<style>
+:root{
+  --bg:#F7F6F2; --surface:#FFFFFF; --ink:#1D1F24; --ink-2:#5B5F69; --ink-3:#8E929B;
+  --line:#E6E4DE; --accent:#3F4FC4; --accent-soft:#ECEEFB; --mark:#FFF1B8; --radius:18px;
+  --font:"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-text-size-adjust:100%}
+body{min-height:100vh;overflow-x:hidden;font-feature-settings:"palt" 1}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+input,textarea,select{font:inherit;color:var(--ink)}
+.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative}
+.screen{display:none;min-height:100vh}
+.screen.on{display:block}
+
+#gate{display:none;flex-direction:column;justify-content:center;padding:0 28px 12vh}
+#gate.on{display:flex}
+.logo{width:56px;height:56px;border-radius:16px;background:var(--ink);display:grid;place-items:center;margin-bottom:28px}
+.logo span{display:block;width:22px;height:22px;border-radius:6px;background:conic-gradient(from 45deg,#C96F4A 0 25%,#4A7AC9 0 50%,#7A5AA0 0 75%,#4A9B7A 0)}
+.gate-title{font-size:28px;font-weight:700;letter-spacing:.02em;line-height:1.3}
+.gate-sub{margin-top:8px;color:var(--ink-2);font-size:15px;line-height:1.7}
+.gate-form{margin-top:40px}
+.gate-form label{display:block;font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:8px;letter-spacing:.04em}
+.gate-input{width:100%;height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);padding:0 18px;font-size:18px;letter-spacing:.2em;outline:none}
+.gate-input:focus{border-color:var(--accent)}
+.gate-err{min-height:22px;margin-top:8px;font-size:13px;color:#C2412D}
+.btn-primary{width:100%;height:56px;border-radius:14px;background:var(--ink);color:#fff;font-size:17px;font-weight:700;letter-spacing:.06em;margin-top:6px}
+.btn-primary:active{opacity:.85}
+.gate-foot{margin-top:28px;font-size:12px;color:var(--ink-3);text-align:center}
+
+.top{position:sticky;top:0;z-index:10;background:rgba(247,246,242,.92);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px)}
+.top-row{display:flex;align-items:center;gap:8px;height:56px;padding:0 12px 0 20px}
+.top-title{font-size:19px;font-weight:700;flex:1;letter-spacing:.02em}
+.tabs{display:flex;gap:6px;padding:0 16px 10px}
+.tabs button{flex:1;height:40px;border-radius:99px;background:var(--surface);box-shadow:0 0 0 1px var(--line) inset;font-size:14px;font-weight:700;color:var(--ink-2)}
+.tabs button.on{background:var(--ink);color:#fff;box-shadow:none}
+.wrap{padding:6px 16px 56px}
+.sec-title{font-size:13px;font-weight:700;color:var(--ink-2);letter-spacing:.06em;margin:22px 4px 10px}
+.sec-title:first-child{margin-top:8px}
+.note{font-size:13px;color:var(--ink-2);line-height:1.7;margin:0 4px 10px}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:0 0 0 1px var(--line) inset;padding:16px 18px;margin-top:10px}
+.axis-line{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.6;padding:6px 0}
+.axis-line .end{font-weight:700;white-space:nowrap}
+.axis-line .arrow{color:var(--ink-3);flex:1;text-align:center;white-space:nowrap;font-size:12px}
+.corner-head{display:flex;align-items:center;gap:10px}
+.dot{width:22px;height:22px;border-radius:7px;flex:none}
+.corner-name{font-size:16px;font-weight:700}
+.corner-def{margin-top:8px;font-size:14px;line-height:1.75;color:var(--ink-2)}
+.mix{margin-top:14px}
+.mix-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.mix-row .dot{width:16px;height:16px;border-radius:5px}
+.mix-row label{font-size:13px;font-weight:700;width:7.5em;flex:none}
+.mix-row input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
+.mix-row .val{font-size:13px;color:var(--ink-2);width:3em;text-align:right;flex:none}
+.swatch{height:84px;border-radius:14px;margin-top:16px;box-shadow:0 0 0 1px var(--line) inset}
+.mix-text{margin-top:10px;font-size:15px;line-height:1.7;font-weight:700}
+.preset-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.preset-row button{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:8px 12px;border-radius:99px}
+
+.cut-cat{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.06em;margin:20px 4px 0}
+.cut-title{font-size:15px;font-weight:700;line-height:1.55}
+.cut-desc{margin-top:6px;font-size:13px;color:var(--ink-2);line-height:1.7}
+.cut-form{margin-top:10px}
+.cut-form textarea{width:100%;min-height:76px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:10px 12px;font-size:15px;line-height:1.6;outline:none;resize:vertical}
+.cut-form textarea:focus{border-color:var(--accent)}
+.save-btn{width:100%;height:46px;border-radius:12px;background:var(--ink);color:#fff;font-size:15px;font-weight:700;margin-top:8px}
+.save-btn:active{opacity:.85}
+.moment{margin-top:10px;background:var(--accent-soft);border-radius:12px;padding:10px 12px}
+.moment-body{font-size:14px;line-height:1.7;white-space:pre-wrap}
+.moment-ctl{display:flex;gap:8px;margin-top:8px;align-items:center}
+.moment-ctl select{flex:1;height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);padding:0 8px;font-size:13px;min-width:0}
+.moment-del{font-size:12px;font-weight:700;color:#C2412D;padding:8px 6px;flex:none}
+
+.field{margin-top:10px}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px}
+.field input[type=text]{width:100%;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:0 12px;font-size:15px;outline:none}
+.field input[type=text]:focus{border-color:var(--accent)}
+.field textarea{width:100%;min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:10px 12px;font-size:14px;line-height:1.6;outline:none;resize:vertical}
+.plane{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.cell{background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--line) inset;padding:12px}
+.cell .pos{font-size:11px;font-weight:700;color:var(--accent)}
+.cell input[type=text]{width:100%;height:40px;border:none;border-bottom:1.5px solid var(--line);font-size:15px;font-weight:700;outline:none;padding:0 2px;background:transparent}
+.cell textarea{width:100%;min-height:52px;border:none;font-size:13px;line-height:1.6;outline:none;resize:vertical;background:transparent;padding:6px 2px 0}
+.cell-moms{margin-top:6px}
+.chip{display:inline-block;font-size:11px;background:var(--accent-soft);border-radius:99px;padding:3px 8px;margin:2px 2px 0 0;color:var(--ink-2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.axis-edit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.copy-btn{width:100%;height:50px;border-radius:12px;background:var(--ink);color:#fff;font-size:15px;font-weight:700;margin-top:14px}
+.empty{padding:40px 0;text-align:center;color:var(--ink-3);font-size:14px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:14px;font-weight:700;padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section id="gate">
+    <div class="logo"><span></span></div>
+    <h1 class="gate-title">パレットづくり</h1>
+    <p class="gate-sub">2つの対立軸と、四隅の極端な要素。<br>自分のパレットを作る場所。</p>
+    <form class="gate-form" id="gateForm">
+      <label for="pass">合言葉</label>
+      <input class="gate-input" id="pass" type="password" autocomplete="current-password">
+      <div class="gate-err" id="gateErr"></div>
+      <button class="btn-primary" type="submit">開く</button>
+    </form>
+    <p class="gate-foot">合言葉はロボ林相談ログと同じです</p>
+  </section>
+
+  <section id="main" class="screen">
+    <header class="top">
+      <div class="top-row"><div class="top-title">パレットづくり</div></div>
+      <nav class="tabs">
+        <button data-tab="sample" class="on">見本</button>
+        <button data-tab="mine">自分のパレット</button>
+        <button data-tab="blend">配合</button>
+      </nav>
+    </header>
+    <div class="wrap" id="mainBody"></div>
+  </section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const SB_URL = 'https://csqhsblosekjkjywgbcn.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzcWhzYmxvc2VramtqeXdnYmNuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MjU1MDgsImV4cCI6MjExMDUwMTUwOH0.aGQh7DR9hKtMU5sVAViApeb8q6As5TfT-eeDmq-Vp6s';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+let CFG = null;
+let MOMENTS = [];
+let loaded = false, loading = false;
+let tab = 'sample';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
+
+const MONET = [
+  { name: "シネマティック", color: "#2E4038", def: "作為的 × 一方向の劇的な色転び。映画『ダンケルク』のように画面全体がグリーン方向へ傾いていて、暗くて重厚（ローキー）な質感。" },
+  { name: "レトロ", color: "#8A5A3B", def: "過去・有機的 × 強い退色。10年〜20年放置された写真のように色が褪せて黒が浮き上がっている。シャドウがブラウンや赤に転んでいて、湿り気とノスタルジーが一番強い質感。" },
+  { name: "フィルムライク", color: "#CBBFA5", def: "過去・有機的 × 自然・平熱。パッと見は極めて自然で肉眼に近いクリーンなトーン。光が柔らかくて、日常の生活感が一番綺麗に残る質感。" },
+  { name: "フューチャリスティック", color: "#3B4A8A", def: "未来・無機的 × 人工的な冷たさ。都市の夜や無機質な建築のように、シャドウに青やパープルが強く乗り、彩度を極端に抜いた銀残しのような質感。" }
+];
+const CORNER_COLORS = ["#C96F4A", "#4A7AC9", "#7A5AA0", "#4A9B7A"];
+const CORNER_POS = ["左上", "右上", "左下", "右下"];
+const CUTS = [
+  { cat: "平熱と生活", title: "沈黙が怖くなかった（むしろ心地よかった）瞬間", desc: "カフェや家の中で、会話もせずにそれぞれ別のことをしていて、完全に空気が同期していた時間。" },
+  { cat: "平熱と生活", title: "名前のついていない、二人だけの生活のルールが生まれた瞬間", desc: "買い出しの分担や寝る前のちょっとした儀式など、世間のカップル論にはない二人だけの身体的なリズム。" },
+  { cat: "摩擦と影", title: "自分のちっぽけなプライドや甘えを、相手の前に晒してしまった瞬間", desc: "強がっていたのに見透かされたり、情けない嫉妬や独占欲、意地を張って素直になれなかった気まずい空気。" },
+  { cat: "摩擦と影", title: "良かれと思ってやったのに、完全にすれ違って空振りした瞬間", desc: "自分の「正しさ」や「親切」を押し付けてしまって、相手の表情が一瞬曇ったときのあの冷たい手触り。" },
+  { cat: "祈りと未来", title: "相手の弱さや不完全さを愛おしいと思えた瞬間", desc: "普段しっかりしている相手が落ち込んでいたり、無防備に寝ている姿を見て、「自分がこの人を守る側でありたい」と静かに思った場面。" },
+  { cat: "祈りと未来", title: "世間の枠（世間体や他人の目）が完全にどうでもよくなった瞬間", desc: "周りからどう見られようが、「自分たちはこのバランスでやっていくんだ」と二人の世界が確立した実感があった時。" },
+  { cat: "ユーモアと個", title: "二人だけの共通言語（内輪ノリ）が爆笑とともに生まれた瞬間", desc: "誰かのモノマネや、独特の言い回し、くだらないアクシデントを笑い飛ばした記憶。" },
+  { cat: "ユーモアと個", title: "相手の生々しい人間味（変なこだわり）を面白がれた瞬間", desc: "世間的には「変」かもしれない相手の癖やこだわりを、「この人、本当に面白いな」と観察者として愛でられた場面。" }
+];
+
+function hexRgb(h){ return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
+function blendColor(items){
+  let tw = 0; const acc = [0,0,0];
+  for (const it of items){ const rgb = hexRgb(it.color); tw += it.w; acc[0]+=rgb[0]*it.w; acc[1]+=rgb[1]*it.w; acc[2]+=rgb[2]*it.w; }
+  if (!tw) return "#E6E4DE";
+  return `rgb(${Math.round(acc[0]/tw)},${Math.round(acc[1]/tw)},${Math.round(acc[2]/tw)})`;
+}
+function mixText(names, weights){
+  const total = weights.reduce((a,b)=>a+b,0);
+  if (!total) return "まだ何も混ぜていない";
+  return weights.map((w,i) => w > 0 ? { n: names[i], p: Math.round(w/total*100) } : null)
+    .filter(Boolean).sort((a,b)=>b.p-a.p).map(x => `${x.n} ${x.p}%`).join("・");
+}
+
+/* ───────── 見本 ───────── */
+let monetW = [0, 0, 50, 30];
+function renderSample(){
+  $("mainBody").innerHTML = `
+    <p class="note">ロボ林に聞いた、Monet（林さんの映像パレット）の作り方。軸は普遍的な対立軸、四隅は極端な要素。端を押さえるから、混ぜて中間をカバーできる。</p>
+    <div class="card">
+      <div class="axis-line"><span class="end">過去・アナログ・有機的</span><span class="arrow">← 横軸 →</span><span class="end">未来・デジタル・無機的</span></div>
+      <div class="axis-line"><span class="end">自然・平熱・日常</span><span class="arrow">← 縦軸 →</span><span class="end">作為的・重厚・劇的</span></div>
+    </div>
+    ${MONET.map((c,i) => `
+    <div class="card">
+      <div class="corner-head"><span class="dot" style="background:${c.color}"></span><span class="corner-name">${c.name}</span></div>
+      <p class="corner-def">${c.def}</p>
+    </div>`).join("")}
+    <div class="sec-title">混ぜてみる</div>
+    <div class="card mix">
+      ${MONET.map((c,i) => `
+      <div class="mix-row"><span class="dot" style="background:${c.color}"></span><label>${c.name}</label>
+        <input type="range" min="0" max="100" step="5" value="${monetW[i]}" data-mw="${i}"><span class="val" id="mwv${i}">${monetW[i]}</span></div>`).join("")}
+      <div class="swatch" id="mSwatch"></div>
+      <div class="mix-text" id="mText"></div>
+      <div class="preset-row">
+        <button id="mPreset">ロボ林の例：日常っぽいけど少し映画のような重み</button>
+        <button id="mReset">リセット</button>
+      </div>
+    </div>`;
+  const upd = () => {
+    $("mSwatch").style.background = blendColor(MONET.map((c,i) => ({ color: c.color, w: monetW[i] })));
+    $("mText").textContent = mixText(MONET.map(c => c.name), monetW);
+    monetW.forEach((w,i) => { $("mwv"+i).textContent = w; });
+  };
+  document.querySelectorAll("[data-mw]").forEach(r => r.addEventListener("input", () => { monetW[+r.dataset.mw] = +r.value; upd(); }));
+  $("mPreset").addEventListener("click", () => { monetW = [30, 0, 50, 0]; renderSample(); });
+  $("mReset").addEventListener("click", () => { monetW = [0, 0, 0, 0]; renderSample(); });
+  upd();
+}
+
+/* ───────── 自分のパレット ───────── */
+function cornerName(i){ return (CFG && CFG["c"+(i+1)+"_name"]) || CORNER_POS[i]; }
+function renderMine(){
+  const byCut = {};
+  for (const m of MOMENTS) (byCut[m.cut] ||= []).push(m);
+  let lastCat = "";
+  const cutsHtml = CUTS.map((c,ci) => {
+    const catHead = c.cat !== lastCat ? `<div class="cut-cat">${esc(c.cat)}</div>` : "";
+    lastCat = c.cat;
+    const moms = (byCut[c.title] || []).map(m => `
+      <div class="moment">
+        <div class="moment-body">${esc(m.body)}</div>
+        <div class="moment-ctl">
+          <select data-corner-for="${m.id}">
+            <option value="" ${!m.corner ? "selected" : ""}>まだ置く場所を決めない</option>
+            ${[1,2,3,4].map(n => `<option value="${n}" ${m.corner === n ? "selected" : ""}>${CORNER_POS[n-1]}（${esc(cornerName(n-1))}）に置く</option>`).join("")}
+          </select>
+          <button class="moment-del" data-del="${m.id}">消す</button>
+        </div>
+      </div>`).join("");
+    return catHead + `
+    <div class="card">
+      <div class="cut-title">${esc(c.title)}</div>
+      <p class="cut-desc">${esc(c.desc)}</p>
+      <div class="cut-form">
+        <textarea id="cut-in-${ci}" placeholder="思い出した瞬間を、そのまま書く"></textarea>
+        <button class="save-btn" data-cut-save="${ci}">この瞬間を残す</button>
+      </div>
+      ${moms}
+    </div>`;
+  }).join("");
+
+  const cellMoms = n => MOMENTS.filter(m => m.corner === n).map(m => `<span class="chip">${esc(m.body.slice(0, 24))}</span>`).join("");
+  const planeHtml = [1,2,3,4].map(n => `
+    <div class="cell">
+      <div class="pos">${CORNER_POS[n-1]}</div>
+      <input type="text" id="cfg-c${n}_name" placeholder="要素の名前" value="${esc(CFG["c"+n+"_name"] || "")}">
+      <textarea id="cfg-c${n}_note" placeholder="どんな手触りか">${esc(CFG["c"+n+"_note"] || "")}</textarea>
+      <div class="cell-moms">${cellMoms(n)}</div>
+    </div>`).join("");
+
+  $("mainBody").innerHTML = `
+    <div class="sec-title">1. 切り口で振り返る</div>
+    <p class="note">ロボ林が出してくれた8つの切り口。思い出した瞬間を、そのままの言葉で残す。四隅の材料になる。</p>
+    ${cutsHtml}
+    <div class="sec-title">2. 軸と四隅を決める</div>
+    <p class="note">軸は普遍的な対立でいい。四隅には、自分の内側で「極端だな」「生々しいな」と感じた手触りを置く。</p>
+    <div class="card">
+      <div class="axis-edit">
+        <div class="field"><label>縦軸・上</label><input type="text" id="cfg-y_top" value="${esc(CFG.y_top || "")}" placeholder="例：平熱"></div>
+        <div class="field"><label>縦軸・下</label><input type="text" id="cfg-y_bottom" value="${esc(CFG.y_bottom || "")}" placeholder="例：重み"></div>
+        <div class="field"><label>横軸・左</label><input type="text" id="cfg-x_left" value="${esc(CFG.x_left || "")}" placeholder="例：日常"></div>
+        <div class="field"><label>横軸・右</label><input type="text" id="cfg-x_right" value="${esc(CFG.x_right || "")}" placeholder="例：非日常"></div>
+      </div>
+      <div class="plane">${planeHtml}</div>
+      <button class="save-btn" id="cfgSave">パレットを保存する</button>
+    </div>`;
+
+  document.querySelectorAll("[data-cut-save]").forEach(b => b.addEventListener("click", async () => {
+    const ci = +b.dataset.cutSave;
+    const ta = $("cut-in-" + ci);
+    const v = ta.value.trim();
+    if (!v){ toast("瞬間を書いてね"); return; }
+    const r = await sb.rpc('pal_add_moment', { p_secret: secret(), p_cut: CUTS[ci].title, p_body: v });
+    if (r.error || !r.data || !r.data.ok){ toast("残せなかった…"); return; }
+    MOMENTS.push({ id: r.data.id, cut: CUTS[ci].title, body: v, corner: null });
+    toast("残したよ");
+    renderMine();
+  }));
+  document.querySelectorAll("[data-corner-for]").forEach(sel => sel.addEventListener("change", async () => {
+    const m = MOMENTS.find(x => x.id === sel.dataset.cornerFor);
+    if (!m) return;
+    const corner = sel.value ? +sel.value : null;
+    const r = await sb.rpc('pal_update_moment', { p_secret: secret(), p_id: m.id, p_body: m.body, p_corner: corner });
+    if (r.error || !r.data || !r.data.ok){ toast("置けなかった…"); return; }
+    m.corner = corner;
+    toast(corner ? CORNER_POS[corner-1] + "に置いたよ" : "置く場所を外したよ");
+    renderMine();
+  }));
+  document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+    const r = await sb.rpc('pal_delete_moment', { p_secret: secret(), p_id: b.dataset.del });
+    if (r.error || !r.data || !r.data.ok){ toast("消せなかった…"); return; }
+    MOMENTS = MOMENTS.filter(x => x.id !== b.dataset.del);
+    renderMine();
+  }));
+  $("cfgSave").addEventListener("click", async () => {
+    const cfg = {};
+    for (const k of ["x_left","x_right","y_top","y_bottom","c1_name","c2_name","c3_name","c4_name","c1_note","c2_note","c3_note","c4_note"])
+      cfg[k] = $("cfg-" + k).value.trim();
+    const r = await sb.rpc('pal_save_config', { p_secret: secret(), p_cfg: cfg });
+    if (r.error || !r.data || !r.data.ok){ toast("保存できなかった…"); return; }
+    CFG = cfg;
+    toast("パレットを保存したよ");
+    renderMine();
+  });
+}
+
+/* ───────── 配合 ───────── */
+let myW = [0, 0, 0, 0];
+function renderBlend(){
+  const names = [0,1,2,3].map(i => cornerName(i));
+  const named = [0,1,2,3].some(i => CFG && CFG["c"+(i+1)+"_name"]);
+  $("mainBody").innerHTML = `
+    <p class="note">${named ? "四隅の配合比率を選ぶと、その曲・その言葉の「空気」が決まる。" : "四隅に名前がつくと、ここが自分の配合になるよ。いまは仮の名前で試せる。"}</p>
+    <div class="card mix">
+      ${names.map((n,i) => `
+      <div class="mix-row"><span class="dot" style="background:${CORNER_COLORS[i]}"></span><label>${esc(n)}</label>
+        <input type="range" min="0" max="100" step="5" value="${myW[i]}" data-bw="${i}"><span class="val" id="bwv${i}">${myW[i]}</span></div>`).join("")}
+      <div class="swatch" id="bSwatch"></div>
+      <div class="mix-text" id="bText"></div>
+      <button class="copy-btn" id="bCopy">配合をコピーする</button>
+    </div>`;
+  const upd = () => {
+    $("bSwatch").style.background = blendColor(names.map((_,i) => ({ color: CORNER_COLORS[i], w: myW[i] })));
+    $("bText").textContent = mixText(names, myW);
+    myW.forEach((w,i) => { $("bwv"+i).textContent = w; });
+  };
+  document.querySelectorAll("[data-bw]").forEach(r => r.addEventListener("input", () => { myW[+r.dataset.bw] = +r.value; upd(); }));
+  $("bCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("bText").textContent); toast("コピーしたよ"); }
+    catch(e) { toast("コピーできなかった"); }
+  });
+  upd();
+}
+
+/* ───────── 画面・読み込み ───────── */
+function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); $("gate").style.display = id === "gate" ? "flex" : "none"; }
+function secret(){ return localStorage.getItem('pal_secret') || ''; }
+function render(){
+  if (!secret()){ show("gate"); return; }
+  if (!loaded){ load(); return; }
+  show("main");
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  if (tab === "sample") renderSample();
+  else if (tab === "mine") renderMine();
+  else renderBlend();
+  window.scrollTo(0, 0);
+}
+async function load(){
+  if (loading) return;
+  loading = true;
+  try {
+    const r = await sb.rpc('pal_get', { p_secret: secret() });
+    if (r.error || !r.data || !r.data.ok) throw new Error('auth');
+    CFG = r.data.config || {};
+    MOMENTS = r.data.moments || [];
+    loaded = true;
+    $("gateErr").textContent = "";
+    render();
+  } catch(e) {
+    localStorage.removeItem('pal_secret');
+    loaded = false;
+    show("gate");
+    $("gateErr").textContent = "合言葉が違うみたい";
+  } finally { loading = false; }
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; render(); }));
+$("gateForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("pass").value.trim();
+  if (!v){ $("gateErr").textContent = "合言葉を入れてください"; return; }
+  localStorage.setItem('pal_secret', v);
+  loaded = false;
+  load();
+});
+render();
+</script>
+</body>
+</html>
